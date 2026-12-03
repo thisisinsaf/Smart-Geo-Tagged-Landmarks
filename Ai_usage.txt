@@ -1,0 +1,17 @@
+AI Usage Specification - Smart Geo-Tagged Landmarks (CSE 489 Lab Exam)
+========================================================================
+Status: In Progress (to be finalized in Step 14).
+
+AI Assistant Used
+-----------------
+- Antigravity coding assistant used iteratively step-by-step (Steps 1-2 completed so far).
+
+How AI Was Used
+---------------
+- Step 1: Generated Gradle Kotlin DSL setup, AndroidManifest permissions, local.properties BuildConfig key injection, and single-file ApiConstants.kt.
+- Step 2: Designed sealed ApiResult error handling, defensive JsonElement-based DTOs, Retrofit ApiService, OkHttp key interceptor, and HTTPS UrlUtils.
+
+Verification & Ownership
+------------------------
+- API endpoints verified independently by the student via browser/Postman.
+- Code reviewed and built locally in Android Studio using student's own API key in gitignored local.properties.

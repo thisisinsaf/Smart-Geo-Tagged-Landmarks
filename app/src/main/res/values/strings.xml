@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SmartGeoLandmarks/app/src/main/res/values/strings.xml -->
+<resources>
+    <string name="app_name">Smart Geo-Tagged Landmarks</string>
+    <string name="setup_key_missing">API_KEY not set in local.properties</string>
+    <string name="setup_key_configured">API_KEY loaded (%1$d chars)</string>
+    <string name="setup_status_template">Smart Geo-Tagged Landmarks\nStep 1 Setup Complete\n%1$s</string>
+</resources>
