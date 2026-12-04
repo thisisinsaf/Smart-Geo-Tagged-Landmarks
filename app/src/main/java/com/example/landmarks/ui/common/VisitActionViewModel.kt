@@ -9,6 +9,7 @@ import com.example.landmarks.data.local.LandmarkEntity
 import com.example.landmarks.data.local.VisitStatus
 import com.example.landmarks.util.LocationHelper
 import com.example.landmarks.util.LocationResult
+import com.example.landmarks.work.WorkScheduler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -117,7 +118,7 @@ class VisitActionViewModel(application: Application) : AndroidViewModel(applicat
                             userLat = loc.lat,
                             userLon = loc.lon
                         )
-                        // WorkScheduler.enqueueSubmit(app) will be wired here in Step 10.
+                        WorkScheduler.enqueueVisitSubmit(app)
                         _events.emit(VisitUiEvent.Queued(landmark.title))
                     }
                     is LocationResult.PermissionDenied -> {

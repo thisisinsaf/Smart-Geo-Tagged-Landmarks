@@ -6,14 +6,21 @@ import com.example.landmarks.data.local.AppDatabase
 import com.example.landmarks.data.remote.RetrofitProvider
 import com.example.landmarks.data.repository.LandmarkRepository
 import com.example.landmarks.data.repository.VisitRepository
+import com.example.landmarks.work.WorkScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import java.io.File
 
 /**
- * Application class acting as the manual ServiceLocator (no Hilt) and one-time initializer
- * for osmdroid configuration.
+ * Application class acting as the manual ServiceLocator (no Hilt), one-time osmdroid
+ * initializer, and startup WorkManager resume trigger for unfinished Room jobs.
  */
 class LandmarksApp : Application() {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database: AppDatabase by lazy {
         AppDatabase.getInstance(this)
@@ -43,6 +50,11 @@ class LandmarksApp : Application() {
             userAgentValue = packageName
             osmdroidBasePath = File(cacheDir, "osmdroid")
             osmdroidTileCache = File(osmdroidBasePath, "tiles")
+        }
+
+        // Re-schedule WorkManager if any QUEUED/SUBMITTED visits or offline creates survived process death/reboot.
+        appScope.launch {
+            WorkScheduler.resumePendingWorkIfNeeded(this@LandmarksApp)
         }
     }
 }

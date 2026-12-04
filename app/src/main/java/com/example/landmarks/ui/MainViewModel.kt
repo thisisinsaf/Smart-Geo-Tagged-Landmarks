@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.landmarks.LandmarksApp
 import com.example.landmarks.data.remote.ApiResult
 import com.example.landmarks.util.ConnectivityObserver
+import com.example.landmarks.work.WorkScheduler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,11 +56,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Fetch fresh landmarks once when the ViewModel is created (survives rotation).
         refreshLandmarks(silentOffline = true)
 
-        // Automatically refresh landmarks when connectivity returns after being offline.
+        // Automatically refresh landmarks and resume pending WorkManager jobs when connectivity returns.
         viewModelScope.launch {
             isOnline.collect { online ->
                 if (online && wasOffline) {
                     refreshLandmarks(silentOffline = true)
+                    WorkScheduler.resumePendingWorkIfNeeded(app)
                 }
                 wasOffline = !online
             }
