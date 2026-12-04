@@ -31,7 +31,7 @@ All core and bonus/resilience requirements are implemented:
      showing photo (Coil), title, score, visit count, average distance, and
      a Visit button.
    - Configures a policy-compliant non-generic `User-Agent` and probes HTTPS tile
-     sources (`MAPNIK`, `OSMFrance`, `OSMDE`, `ArcGISWorldStreet`, `OpenTopo`)
+     sources (`OSMStandard`, `OSMFrance`, `OSMDE`, `ArcGISWorldStreet`, `OpenTopo`)
      against two distinct coordinates to automatically avoid blocked placeholder
      tiles.
 
@@ -114,9 +114,9 @@ against `https://labs.anontech.info/cse489/exm3/` over HTTPS (`usesCleartextTraf
   `pending_creates`). Network refreshes write into Room inside transactions so
   offline launches display the full cached dataset immediately.
 - Reconciliation (`LandmarkDao.reconcileWithServer`):
-  Never hard-deletes rows during refresh. Upserts active server landmarks, marks
-  locally absent rows hidden (`isActiveOnServer = false`) without overwriting
-  `isDeletedLocally = true`, keeping soft-deleted items visible in Restore.
+  Never hard-deletes rows during refresh. Upserts active server landmarks and
+  flags locally absent rows as `isDeleted = true` so soft-deleted items stay
+  visible in the Restore section.
 - Visit Queue State Machine (`VisitEntity` / `VisitStatus`):
     `QUEUED` --(`VisitSubmitWorker`, `POST visit_landmark`)--> `SUBMITTED` (stores `jobId`)
     `SUBMITTED` --(`JobPollWorker`, `GET get_job_status`)--> `DONE` (stores `distanceMeters` + refreshes landmarks)

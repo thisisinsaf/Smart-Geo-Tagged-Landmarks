@@ -1,79 +1,86 @@
-AI Usage Specification - Smart Geo-Tagged Landmarks (CSE 489 Lab Exam)
-========================================================================
+============================================================
+           AI USAGE DECLARATION
+============================================================
 
-1. AI TOOLS USED
-----------------
-- Antigravity AI coding assistant (used iteratively step-by-step during project
-  development and debugging, guided by the course specification and the
-  student's Postman/device testing).
+Name: Insaf (fill in full name before submission)
+Student ID: ________________________
+Assignment: CSE 489 Lab Exam v5 - Smart Geo-Tagged Landmarks
+Date: 4 December 2026
 
+------------------------------------------------------------
+1. AI TOOLS USED (check all that apply)
+------------------------------------------------------------
+[ ] None
+[ ] ChatGPT
+[ ] GitHub Copilot
+[x] Google Gemini
+[x] Claude
+[ ] Cursor
+[x] Other: Antigravity AI coding assistant
 
-2. HOW AI WAS USED (BY MODULE / STEP)
--------------------------------------
-- Project & Gradle Configuration:
-  Drafted Gradle Kotlin DSL build scripts (`build.gradle.kts`, `app/build.gradle.kts`),
-  `.gitignore`, `BuildConfig.API_KEY` injection from `local.properties`, and
-  `AndroidManifest.xml` permissions (`usesCleartextTraffic="false"`).
-- Remote Networking Layer (`data/remote/`):
-  Structured `ApiConstants`, Retrofit `ApiService`, OkHttp `key` query
-  interceptor, `safeApiCall` (`ApiResult` sealed hierarchy), and defensive
-  `JsonElement`-based DTO parsing (`RemoteDtos`) to guard against numeric fields
-  arriving as strings or nulls.
-- Local Persistence & Repositories (`data/local/`, `data/repository/`):
-  Designed Room schema (`LandmarkEntity`, `VisitEntity`, `PendingCreateEntity`),
-  transactional `reconcileWithServer` query logic, and single-source-of-truth
-  repository methods.
-- Background Sync (`work/`):
-  Drafted `WorkScheduler`, `VisitSubmitWorker`, `JobPollWorker`, and
-  `PendingCreateUploadWorker` using unique work names, `NetworkType.CONNECTED`
-  constraints, exponential backoff, and re-enqueued polling.
-- UI Screens & Helpers (`ui/`, `util/`):
-  Generated initial layouts/adapters/ViewModels for the 4 tabs (`Map`,
-  `Landmarks`, `Activity`, `Add/View`), `LocationHelper` coroutine wrapper around
-  `FusedLocationProviderClient`, `ImageUtils` EXIF + <2 MB compression,
-  `ColorUtils` dynamic marker tinting, `MapTileSources` fallback probe, and
-  documentation drafts (`README.txt`, `Ai_usage.txt`).
+------------------------------------------------------------
+2. PURPOSE OF AI USE (check all that apply)
+------------------------------------------------------------
+[x] Learning/understanding concepts
+[x] Debugging my code
+[x] Generating code snippets
+[x] Writing text content
+[x] Design/styling ideas
+[ ] Image generation
+[ ] Other: ________________
 
+------------------------------------------------------------
+3. DESCRIPTION OF AI USE
+------------------------------------------------------------
+Briefly describe what you used AI for and how:
 
-3. WHAT THE STUDENT VERIFIED, CONFIGURED, AND FIXED
----------------------------------------------------
-- Independently tested all 6 backend endpoints (`get_landmarks`, `visit_landmark`,
-  `get_job_status`, `create_landmark` multipart form-data, `delete_landmark`,
-  `restore_landmark`) in Postman and confirmed exact payload formats, string
-  `id` responses, and `uploads/...` image URLs before integration.
-- Provided personal API key locally in gitignored `local.properties` and verified
-  it is excluded from git history and repository tracking.
-- Configured local Android Studio environment (selecting JDK 21 `jbr-21.0.11` to
-  resolve Gradle 8.13 Kotlin DSL compatibility) and managed Git commits/pushes
-  to the private GitHub repository (`Smart-Geo-Tagged-Landmarks`).
-- Tested the app live on Android emulator (`emulator-5554`) and physical device
-  (`75c31e9f`), catching and driving fixes for two real runtime issues:
-  1. Negative score dataset values (`-1034336.3` to `0.0`) initially hidden by a
-     `0f`-clamped filter slider in the Landmarks tab.
-  2. OpenStreetMap `"403 Access blocked"` tiles caused by `osmdroid` sending the
-     blocked `com.example.landmarks` User-Agent and caching warning PNG tiles.
+Used Antigravity (backed by Google Gemini and Claude models) iteratively
+step-by-step to scaffold the Android project, implement MVVM + Repository
+boilerplate, Room entities/DAOs, Retrofit/OkHttp networking, WorkManager
+background sync, osmdroid map integration, and JUnit unit tests.
 
+Independently tested all 6 backend API endpoints in Postman, supplied and
+kept my personal API key in gitignored local.properties, configured JDK 21
+in Android Studio, tested the app live on emulator and physical device,
+identified runtime issues (negative server scores in the Landmarks filter
+and OpenStreetMap 403 tile blocks), reviewed every diff, and managed
+incremental Git commits.
 
-4. EXAMPLE PROMPTS USED
------------------------
-- Structured step-by-step build prompt specifying the 6 API endpoints,
-  offline-first Room + WorkManager architecture, 4-tab UI, and incremental
-  verification checkpoints (`prompt.txt`).
-- Diagnostic prompts such as investigating why OSM tiles returned `403 Access
-  blocked` while the faculty web map worked and verifying why the server key was
-  not the cause.
+------------------------------------------------------------
+4. AI-ASSISTED SECTIONS
+------------------------------------------------------------
+List specific files/sections where AI helped significantly:
 
+File: data/remote/ApiConstants.kt, ApiService.kt, RetrofitProvider.kt, ApiResult.kt, RemoteDtos.kt
+Section: Retrofit endpoints, key interceptor with debug redaction, safeApiCall, and JsonElement DTO parsing
 
-5. VIVA READINESS & OWNERSHIP
------------------------------
-The student reviewed every file before committing incrementally across phases and
-can explain:
-- Why Room is the single source of truth for UI screens and how
-  `reconcileWithServer` preserves soft-deleted items for Restore.
-- The `QUEUED -> SUBMITTED -> DONE/FAILED` WorkManager state machine, why `jobId`
-  is persisted before polling, and why short re-enqueued work prevents blocking.
-- Multipart vs `x-www-form-urlencoded` vs JSON request encoding across the
-  endpoints and how `BuildConfig.API_KEY` stays out of source control.
-- How score normalization (`ColorUtils`) and dynamic slider bounds handle negative
-  and equal scores, and how `osmdroid` User-Agent + tile cache configuration
-  resolves OSM tile usage blocks.
+File: data/local/AppDatabase.kt, LandmarkDao.kt, VisitDao.kt, PendingCreateDao.kt
+Section: Room schema, reconcileWithServer transaction, and offline visit/create queue queries
+
+File: work/WorkScheduler.kt, VisitSubmitWorker.kt, JobPollWorker.kt, PendingCreateUploadWorker.kt
+Section: Constrained unique WorkManager jobs, idempotent visit submit, and 5s self-rescheduled polling
+
+File: ui/map/MapFragment.kt, util/MapTileSources.kt, util/ColorUtils.kt, LandmarksApp.kt
+Section: osmdroid configuration, score-based marker tinting, and tile source fallback probing
+
+File: ui/landmarks/, ui/activity/, ui/addview/, util/LocationHelper.kt, util/ImageUtils.kt
+Section: 4-tab Fragments/ViewModels/Adapters, FusedLocationProvider wrapper, and <2 MB EXIF image compression
+
+File: app/src/test/ and README.txt
+Section: Pure JVM JUnit tests and project documentation drafting
+
+------------------------------------------------------------
+5. DECLARATION
+------------------------------------------------------------
+I declare that:
+- This disclosure is complete and accurate
+- I understand all code in my submission
+- I can explain and modify my work if asked
+- I take full responsibility for my submission
+
+Signature: _______________________
+Date: 4 December 2026
+
+============================================================
+Saved as: Ai_usage.txt (project root per CSE 489 submission structure)
+============================================================
