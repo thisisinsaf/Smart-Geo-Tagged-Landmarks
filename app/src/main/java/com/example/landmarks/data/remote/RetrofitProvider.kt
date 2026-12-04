@@ -1,6 +1,7 @@
 // SmartGeoLandmarks/app/src/main/java/com/example/landmarks/data/remote/RetrofitProvider.kt
 package com.example.landmarks.data.remote
 
+import android.util.Log
 import com.example.landmarks.BuildConfig
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -44,16 +45,23 @@ object RetrofitProvider {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
-            .addInterceptor(apiKeyInterceptor)
 
-        // Restrict HTTP body logging to debug builds so tokens/payloads never log in release builds.
+        // Add debug-only logging BEFORE apiKeyInterceptor and redact any key query param
+        // so the student's API_KEY is never printed to Logcat even in debug builds.
         if (BuildConfig.DEBUG) {
-            val logging = HttpLoggingInterceptor().apply {
+            val logging = HttpLoggingInterceptor { rawMessage ->
+                val sanitized = rawMessage.replace(
+                    Regex("([?&]${ApiConstants.QUERY_KEY}=)[^&\\s]+"),
+                    "$1REDACTED"
+                )
+                Log.d("OkHttp", sanitized)
+            }.apply {
                 level = HttpLoggingInterceptor.Level.BODY
             }
             builder.addInterceptor(logging)
         }
 
+        builder.addInterceptor(apiKeyInterceptor)
         builder.build()
     }
 

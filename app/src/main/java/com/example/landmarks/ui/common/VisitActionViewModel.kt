@@ -77,6 +77,12 @@ class VisitActionViewModel(application: Application) : AndroidViewModel(applicat
                     return@collect
                 }
 
+                // If the user manually retries a failed visit, clear its prior terminal mark
+                // so the new DONE/FAILED result will trigger a Snackbar or dialog again.
+                visits.filter {
+                    it.status == VisitStatus.QUEUED || it.status == VisitStatus.SUBMITTED
+                }.forEach { notifiedTerminalIds.remove(it.localId) }
+
                 for (visit in terminalVisits) {
                     if (notifiedTerminalIds.add(visit.localId)) {
                         when (visit.status) {
