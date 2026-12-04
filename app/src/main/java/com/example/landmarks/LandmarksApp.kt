@@ -2,14 +2,37 @@
 package com.example.landmarks
 
 import android.app.Application
+import com.example.landmarks.data.local.AppDatabase
+import com.example.landmarks.data.remote.RetrofitProvider
+import com.example.landmarks.data.repository.LandmarkRepository
+import com.example.landmarks.data.repository.VisitRepository
 import org.osmdroid.config.Configuration
 import java.io.File
 
 /**
- * Application class serving as the app's lightweight ServiceLocator entry point
- * and one-time library initialization (osmdroid user-agent & internal tile cache).
+ * Application class acting as the manual ServiceLocator (no Hilt) and one-time initializer
+ * for osmdroid configuration.
  */
 class LandmarksApp : Application() {
+
+    val database: AppDatabase by lazy {
+        AppDatabase.getInstance(this)
+    }
+
+    val landmarkRepository: LandmarkRepository by lazy {
+        LandmarkRepository(
+            apiService = RetrofitProvider.apiService,
+            landmarkDao = database.landmarkDao(),
+            pendingCreateDao = database.pendingCreateDao()
+        )
+    }
+
+    val visitRepository: VisitRepository by lazy {
+        VisitRepository(
+            apiService = RetrofitProvider.apiService,
+            visitDao = database.visitDao()
+        )
+    }
 
     override fun onCreate() {
         super.onCreate()
