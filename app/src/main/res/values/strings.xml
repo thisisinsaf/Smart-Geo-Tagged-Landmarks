@@ -34,6 +34,8 @@
     <string name="landmark_image_desc">Landmark photo</string>
     <string name="action_visit">Visit</string>
     <string name="action_delete">Delete</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_retry">Retry</string>
     <string name="action_close">Close</string>
     <string name="delete_confirm_title">Delete Landmark?</string>
     <string name="delete_confirm_message">Soft-delete \"%1$s\"? You can restore it anytime from the Add/View tab.</string>
@@ -63,6 +65,28 @@
     <string name="legend_high_value">High (%1$s)</string>
     <string name="map_detail_stats_format">Visits: %1$d • Avg dist: %2$s m</string>
 
-    <!-- Tab placeholders (replaced in Step 12) -->
-    <string name="placeholder_add_view">Add/View Tab</string>
+    <!-- Add/View tab -->
+    <string name="add_section_title">Add New Landmark</string>
+    <string name="hint_landmark_title">Landmark Title</string>
+    <string name="hint_latitude">Latitude (-90 to 90)</string>
+    <string name="hint_longitude">Longitude (-180 to 180)</string>
+    <string name="action_use_gps">Use GPS</string>
+    <string name="action_pick_image">Pick Image</string>
+    <string name="action_submit_landmark">Create Landmark</string>
+    <string name="image_not_selected">No image selected (required, compressed &lt; 2 MB)</string>
+    <string name="image_selected_kb">Compressed image ready (%1$d KB)</string>
+    <string name="error_title_required">Title is required</string>
+    <string name="error_invalid_lat">Enter a valid latitude (-90 to 90)</string>
+    <string name="error_invalid_lon">Enter a valid longitude (-180 to 180)</string>
+    <string name="error_image_required_title">Image Required</string>
+    <string name="error_image_required_message">Please pick a photo for the landmark before submitting.</string>
+    <string name="section_pending_uploads">Pending Offline Uploads</string>
+    <string name="pending_create_queued">Queued for upload (waiting for internet)</string>
+    <string name="pending_create_uploading">Uploading…</string>
+    <string name="pending_create_failed">Upload failed</string>
+    <string name="section_active_landmarks">Active Landmarks</string>
+    <string name="empty_active_manage">No active landmarks cached.</string>
+    <string name="section_deleted_landmarks">Deleted Landmarks (Restore)</string>
+    <string name="empty_deleted_manage">No soft-deleted landmarks.</string>
+    <string name="manage_landmark_meta">Score %1$s • (%2$s, %3$s)</string>
 </resources>
