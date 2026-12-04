@@ -47,6 +47,14 @@
     <string name="visit_completed_snackbar">Visited \"%1$s\": %2$s m</string>
     <string name="visit_failed_title">Visit Failed (%1$s)</string>
 
+    <!-- Activity tab -->
+    <string name="activity_empty_state">No visits yet.\nTap Visit on a landmark from Map or Landmarks.</string>
+    <string name="visit_status_queued">Queued (offline)</string>
+    <string name="visit_status_processing">Pending…</string>
+    <string name="visit_distance_format">%1$s m</string>
+    <string name="visit_status_failed_retry">Failed — tap to retry</string>
+    <string name="visit_requeued_snackbar">Retrying visit for \"%1$s\"…</string>
+
     <!-- Map tab -->
     <string name="map_legend_title">Score Scale</string>
     <string name="legend_low_default">Low</string>
@@ -55,7 +63,6 @@
     <string name="legend_high_value">High (%1$s)</string>
     <string name="map_detail_stats_format">Visits: %1$d • Avg dist: %2$s m</string>
 
-    <!-- Tab placeholders (replaced in upcoming steps) -->
-    <string name="placeholder_activity">Activity Tab</string>
+    <!-- Tab placeholders (replaced in Step 12) -->
     <string name="placeholder_add_view">Add/View Tab</string>
 </resources>

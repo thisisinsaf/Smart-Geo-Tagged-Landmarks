@@ -12,4 +12,9 @@
     <!-- Offline banner (light theme) -->
     <color name="offline_banner_bg">#FFDAD6</color>
     <color name="offline_banner_fg">#410002</color>
+
+    <!-- Visit status colors (light theme) -->
+    <color name="status_done_fg">#2E7D32</color>
+    <color name="status_pending_fg">#B26A00</color>
+    <color name="status_failed_fg">#BA1A1A</color>
 </resources>
