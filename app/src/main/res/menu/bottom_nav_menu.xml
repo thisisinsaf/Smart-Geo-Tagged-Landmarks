@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SmartGeoLandmarks/app/src/main/res/menu/bottom_nav_menu.xml -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_map"
+        android:icon="@drawable/ic_nav_map"
+        android:title="@string/tab_map" />
+    <item
+        android:id="@+id/nav_landmarks"
+        android:icon="@drawable/ic_nav_landmarks"
+        android:title="@string/tab_landmarks" />
+    <item
+        android:id="@+id/nav_activity"
+        android:icon="@drawable/ic_nav_activity"
+        android:title="@string/tab_activity" />
+    <item
+        android:id="@+id/nav_add_view"
+        android:icon="@drawable/ic_nav_add_view"
+        android:title="@string/tab_add_view" />
+</menu>

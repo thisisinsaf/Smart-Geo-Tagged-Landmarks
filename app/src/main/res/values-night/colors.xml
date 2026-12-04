@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SmartGeoLandmarks/app/src/main/res/values-night/colors.xml -->
+<resources>
+    <!-- Offline banner (dark theme) -->
+    <color name="offline_banner_bg">#93000A</color>
+    <color name="offline_banner_fg">#FFDAD6</color>
+</resources>

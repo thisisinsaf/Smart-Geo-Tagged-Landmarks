@@ -8,4 +8,8 @@
     <color name="md_theme_secondary">#4A6363</color>
     <color name="md_theme_onSecondary">#FFFFFF</color>
     <color name="md_theme_error">#BA1A1A</color>
+
+    <!-- Offline banner (light theme) -->
+    <color name="offline_banner_bg">#FFDAD6</color>
+    <color name="offline_banner_fg">#410002</color>
 </resources>

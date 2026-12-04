@@ -2,7 +2,22 @@
 <!-- SmartGeoLandmarks/app/src/main/res/values/strings.xml -->
 <resources>
     <string name="app_name">Smart Geo-Tagged Landmarks</string>
-    <string name="setup_key_missing">API_KEY not set in local.properties</string>
-    <string name="setup_key_configured">API_KEY loaded (%1$d chars)</string>
-    <string name="setup_status_template">Smart Geo-Tagged Landmarks\nStep 1 Setup Complete\n%1$s</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_map">Map</string>
+    <string name="tab_landmarks">Landmarks</string>
+    <string name="tab_activity">Activity</string>
+    <string name="tab_add_view">Add/View</string>
+
+    <!-- Connectivity & common errors -->
+    <string name="offline_banner_text">Offline mode — showing cached data. Pending work will sync online.</string>
+    <string name="offline_banner_icon_desc">Offline</string>
+    <string name="error_invalid_key_title">Invalid or Expired API Key</string>
+    <string name="error_invalid_key_message">The server rejected your API key (HTTP 403). Please update API_KEY in local.properties and rebuild the app.</string>
+
+    <!-- Step 5 tab placeholders (replaced in Steps 6, 7, 11, 12) -->
+    <string name="placeholder_map">Map Tab (coming in Step 7)</string>
+    <string name="placeholder_landmarks">Landmarks Tab (coming in Step 6)</string>
+    <string name="placeholder_activity">Activity Tab (coming in Step 11)</string>
+    <string name="placeholder_add_view">Add/View Tab (coming in Step 12)</string>
 </resources>
