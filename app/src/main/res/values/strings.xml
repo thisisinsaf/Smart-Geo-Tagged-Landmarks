@@ -15,9 +15,24 @@
     <string name="error_invalid_key_title">Invalid or Expired API Key</string>
     <string name="error_invalid_key_message">The server rejected your API key (HTTP 403). Please update API_KEY in local.properties and rebuild the app.</string>
 
-    <!-- Step 5 tab placeholders (replaced in Steps 6, 7, 11, 12) -->
-    <string name="placeholder_map">Map Tab (coming in Step 7)</string>
-    <string name="placeholder_landmarks">Landmarks Tab (coming in Step 6)</string>
-    <string name="placeholder_activity">Activity Tab (coming in Step 11)</string>
-    <string name="placeholder_add_view">Add/View Tab (coming in Step 12)</string>
+    <!-- Landmarks list tab -->
+    <string name="filter_min_score_default">Min score: 0.0</string>
+    <string name="filter_min_score_label">Min score: %1$s (max %2$s)</string>
+    <string name="sort_high_to_low">Score: High → Low</string>
+    <string name="sort_low_to_high">Score: Low → High</string>
+    <string name="landmark_score_format">Score: %1$s</string>
+    <string name="landmark_visits_format">Visits: %1$d</string>
+    <string name="landmark_image_desc">Landmark photo</string>
+    <string name="action_visit">Visit</string>
+    <string name="action_delete">Delete</string>
+    <string name="delete_confirm_title">Delete Landmark?</string>
+    <string name="delete_confirm_message">Soft-delete \"%1$s\"? You can restore it anytime from the Add/View tab.</string>
+    <string name="landmarks_empty_all">No landmarks found.\nPull down to refresh from the server.</string>
+    <string name="landmarks_empty_filtered">No landmarks have a score of %1$s or higher.</string>
+    <string name="visit_queued_placeholder">Visit GPS flow for \"%1$s\" will be wired in Step 9.</string>
+
+    <!-- Tab placeholders (replaced in upcoming steps) -->
+    <string name="placeholder_map">Map Tab</string>
+    <string name="placeholder_activity">Activity Tab</string>
+    <string name="placeholder_add_view">Add/View Tab</string>
 </resources>

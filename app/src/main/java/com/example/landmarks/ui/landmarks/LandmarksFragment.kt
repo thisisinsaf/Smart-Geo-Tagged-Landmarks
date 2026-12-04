@@ -6,29 +6,174 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.landmarks.R
-import com.example.landmarks.databinding.FragmentPlaceholderBinding
+import com.example.landmarks.data.local.LandmarkEntity
+import com.example.landmarks.databinding.FragmentLandmarksBinding
+import com.example.landmarks.ui.common.UiDialogs
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.max
 
 /**
- * Step 5 placeholder for the Landmarks tab (replaced with RecyclerView + sort/filter in Step 6).
+ * Landmarks list tab displaying cached/refreshed landmarks with Coil images,
+ * dynamic score sorting, dynamic min-score filtering, pull-to-refresh, Visit, and Delete actions.
  */
 class LandmarksFragment : Fragment() {
 
-    private var _binding: FragmentPlaceholderBinding? = null
+    private var _binding: FragmentLandmarksBinding? = null
     private val binding get() = _binding!!
+
+    private val viewModel: LandmarksViewModel by viewModels()
+    private lateinit var adapter: LandmarkAdapter
+
+    // Guard against feedback loop when updating Slider bounds programmatically.
+    private var suppressSliderCallback = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentPlaceholderBinding.inflate(inflater, container, false)
+        _binding = FragmentLandmarksBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.tvPlaceholder.text = getString(R.string.placeholder_landmarks)
+
+        setupRecyclerView()
+        setupControls()
+        observeViewModel()
+    }
+
+    private fun setupRecyclerView() {
+        adapter = LandmarkAdapter(
+            onVisitClick = { landmark ->
+                // GPS + WorkManager visit queue wiring will replace this notice in Step 9.
+                UiDialogs.showSnackbar(
+                    binding.root,
+                    getString(R.string.visit_queued_placeholder, landmark.title)
+                )
+            },
+            onDeleteClick = { landmark ->
+                confirmDelete(landmark)
+            }
+        )
+        binding.rvLandmarks.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvLandmarks.adapter = adapter
+    }
+
+    private fun setupControls() {
+        binding.swipeRefresh.setOnRefreshListener {
+            viewModel.refresh(silentOffline = false)
+        }
+
+        binding.btnSortToggle.setOnClickListener {
+            viewModel.toggleSortOrder()
+        }
+
+        binding.sliderMinScore.addOnChangeListener { _, value, fromUser ->
+            if (fromUser && !suppressSliderCallback) {
+                viewModel.setMinScore(value)
+            }
+        }
+    }
+
+    private fun observeViewModel() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.uiState.collect { state ->
+                        renderState(state)
+                    }
+                }
+                launch {
+                    viewModel.events.collect { event ->
+                        when (event) {
+                            is LandmarksEvent.Snackbar -> {
+                                UiDialogs.showSnackbar(binding.root, event.message)
+                            }
+                            is LandmarksEvent.InvalidKey -> {
+                                UiDialogs.showInvalidApiKeyDialog(requireContext(), event.message)
+                            }
+                            is LandmarksEvent.ErrorDialog -> {
+                                UiDialogs.showErrorDialog(
+                                    requireContext(),
+                                    event.title,
+                                    event.message
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun renderState(state: LandmarksUiState) {
+        binding.swipeRefresh.isRefreshing = state.isRefreshing
+
+        binding.btnSortToggle.text = if (state.sortDescending) {
+            getString(R.string.sort_high_to_low)
+        } else {
+            getString(R.string.sort_low_to_high)
+        }
+
+        // Compute dynamic slider ceiling from the dataset so score ranges are never hardcoded.
+        // Material Slider requires valueFrom < valueTo and value inside [valueFrom, valueTo].
+        val safeMax = max(1f, ceil(state.maxScoreInData))
+        val clampedValue = state.minScore.coerceIn(0f, safeMax)
+
+        suppressSliderCallback = true
+        binding.sliderMinScore.isEnabled = state.maxScoreInData > 0f
+        if (binding.sliderMinScore.value > safeMax) {
+            binding.sliderMinScore.value = safeMax
+        }
+        binding.sliderMinScore.valueFrom = 0f
+        binding.sliderMinScore.valueTo = safeMax
+        binding.sliderMinScore.value = clampedValue
+        suppressSliderCallback = false
+
+        binding.tvMinScoreValue.text = getString(
+            R.string.filter_min_score_label,
+            String.format(Locale.US, "%.1f", clampedValue),
+            String.format(Locale.US, "%.1f", state.maxScoreInData)
+        )
+
+        adapter.submitList(state.items)
+
+        val isEmpty = state.items.isEmpty()
+        binding.tvEmptyState.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.rvLandmarks.visibility = if (isEmpty) View.GONE else View.VISIBLE
+
+        if (isEmpty) {
+            binding.tvEmptyState.text = if (state.totalActiveCount == 0) {
+                getString(R.string.landmarks_empty_all)
+            } else {
+                getString(
+                    R.string.landmarks_empty_filtered,
+                    String.format(Locale.US, "%.1f", clampedValue)
+                )
+            }
+        }
+    }
+
+    private fun confirmDelete(landmark: LandmarkEntity) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.delete_confirm_title)
+            .setMessage(getString(R.string.delete_confirm_message, landmark.title))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.action_delete) { _, _ ->
+                viewModel.deleteLandmark(landmark)
+            }
+            .show()
     }
 
     override fun onDestroyView() {
