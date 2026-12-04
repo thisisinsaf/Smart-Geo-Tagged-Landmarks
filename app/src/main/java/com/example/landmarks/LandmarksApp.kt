@@ -44,12 +44,31 @@ class LandmarksApp : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // Configure osmdroid using app-private cache directories so no external storage permission is needed.
-        // Setting a non-empty userAgentValue is required by OpenStreetMap tile servers to avoid HTTP 403 blocks.
+        val osmdroidPrefs = getSharedPreferences("osmdroid_prefs", MODE_PRIVATE)
+        val osmUserAgent = "SmartGeoLandmarks/${BuildConfig.VERSION_NAME} (CSE489 lab)"
+        val baseDir = File(cacheDir, "osmdroid")
+        // Fresh folder name so tiles cached under older (blocked) agents are never read again.
+        val tilesDir = File(baseDir, "tiles_v4")
+        val legacyFilesDir = File(filesDir, "osmdroid")
+
+        // Wipe every cached tile whenever the User-Agent changes: OSM's "403 Access blocked" PNG is
+        // cached like a normal tile, so it keeps showing until the cache is deleted.
+        if (osmdroidPrefs.getString("osm_cache_user_agent", null) != osmUserAgent) {
+            baseDir.deleteRecursively()
+            legacyFilesDir.deleteRecursively()
+            osmdroidPrefs.edit().putString("osm_cache_user_agent", osmUserAgent).apply()
+        }
+        tilesDir.mkdirs()
+
+        // Load osmdroid defaults first, then override with a unique non-generic User-Agent
+        // and persist back to prefs so subsequent osmdroid loads never revert to com.example.landmarks.
         Configuration.getInstance().apply {
-            userAgentValue = packageName
-            osmdroidBasePath = File(cacheDir, "osmdroid")
-            osmdroidTileCache = File(osmdroidBasePath, "tiles")
+            load(this@LandmarksApp, osmdroidPrefs)
+            // Unique, descriptive agent required by the OSM Tile Usage Policy (never com.example.*).
+            userAgentValue = osmUserAgent
+            osmdroidBasePath = baseDir
+            osmdroidTileCache = tilesDir
+            save(this@LandmarksApp, osmdroidPrefs)
         }
 
         // Re-schedule WorkManager if any QUEUED/SUBMITTED visits or offline creates survived process death/reboot.

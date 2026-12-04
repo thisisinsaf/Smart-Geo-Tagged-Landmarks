@@ -21,10 +21,12 @@ import com.example.landmarks.databinding.FragmentMapBinding
 import com.example.landmarks.ui.common.VisitActionViewModel
 import com.example.landmarks.ui.common.VisitFlowCoordinator
 import com.example.landmarks.util.ColorUtils
+import com.example.landmarks.util.ConnectivityObserver
+import com.example.landmarks.util.MapTileSources
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.osmdroid.events.MapEventsReceiver
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
@@ -43,6 +45,9 @@ class MapFragment : Fragment() {
     private val viewModel: MapViewModel by viewModels()
     private val visitViewModel: VisitActionViewModel by activityViewModels()
     private lateinit var visitCoordinator: VisitFlowCoordinator
+
+    private var tileSourceVerifiedOnline = false
+    private var tileProbeJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,16 +69,30 @@ class MapFragment : Fragment() {
         setupMap()
         setupDetailCard()
         observeViewModels()
+        resolveAndApplyTileSource()
     }
 
     private fun setupMap() {
         binding.mapView.apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            // Pause tile network downloads until resolveAndApplyTileSource picks a non-403 server.
+            setUseDataConnection(false)
             setMultiTouchControls(true)
             minZoomLevel = 3.0
             maxZoomLevel = 19.0
             controller.setZoom(viewModel.savedZoom)
             controller.setCenter(GeoPoint(viewModel.savedCenterLat, viewModel.savedCenterLon))
+        }
+    }
+
+    private fun resolveAndApplyTileSource() {
+        if (tileSourceVerifiedOnline || tileProbeJob?.isActive == true) return
+        tileProbeJob = viewLifecycleOwner.lifecycleScope.launch {
+            val result = MapTileSources.resolveWorkingTileSource(requireContext())
+            tileSourceVerifiedOnline = result.verifiedOnline
+            val map = _binding?.mapView ?: return@launch
+            map.setTileSource(result.tileSource)
+            map.setUseDataConnection(true)
+            map.invalidate()
         }
     }
 
@@ -109,6 +128,13 @@ class MapFragment : Fragment() {
                                 locatingId = locatingId
                             )
                         }
+                }
+                launch {
+                    ConnectivityObserver(requireContext()).observeIsOnline().collect { isOnline ->
+                        if (isOnline && !tileSourceVerifiedOnline) {
+                            resolveAndApplyTileSource()
+                        }
+                    }
                 }
             }
         }

@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * UI state for the Landmarks tab combining Room data with user sort/filter controls.
@@ -23,6 +25,7 @@ import kotlinx.coroutines.launch
 data class LandmarksUiState(
     val items: List<LandmarkEntity> = emptyList(),
     val totalActiveCount: Int = 0,
+    val minScoreInData: Float = 0f,
     val maxScoreInData: Float = 0f,
     val sortDescending: Boolean = true,
     val minScore: Float = 0f,
@@ -48,7 +51,8 @@ class LandmarksViewModel(application: Application) : AndroidViewModel(applicatio
     private val landmarkRepo = (application as LandmarksApp).landmarkRepository
 
     private val sortDescending = MutableStateFlow(true)
-    private val minScore = MutableStateFlow(0f)
+    // Null means unfiltered (shows all scores, including negative values, without clamping to 0).
+    private val minScore = MutableStateFlow<Float?>(null)
     private val isRefreshing = MutableStateFlow(false)
 
     private val _events = MutableSharedFlow<LandmarksEvent>()
@@ -59,11 +63,22 @@ class LandmarksViewModel(application: Application) : AndroidViewModel(applicatio
         sortDescending,
         minScore,
         isRefreshing
-    ) { landmarks, descending, minFilter, refreshing ->
-        val maxScore = landmarks.maxOfOrNull { it.score }?.toFloat()?.coerceAtLeast(0f) ?: 0f
-        val effectiveMin = if (maxScore > 0f) minFilter.coerceIn(0f, maxScore) else 0f
+    ) { landmarks, descending, rawFilter, refreshing ->
+        val dataMin = if (landmarks.isEmpty()) 0f else floor(landmarks.minOf { it.score }).toFloat()
+        val dataMax = if (landmarks.isEmpty()) 0f else ceil(landmarks.maxOf { it.score }).toFloat()
 
-        val filtered = landmarks.filter { it.score >= effectiveMin.toDouble() }
+        val isUnfiltered = landmarks.isEmpty() ||
+            rawFilter == null ||
+            rawFilter <= dataMin ||
+            dataMax <= dataMin
+
+        val effectiveMin = if (isUnfiltered) dataMin else rawFilter!!.coerceIn(dataMin, dataMax)
+
+        val filtered = if (isUnfiltered) {
+            landmarks
+        } else {
+            landmarks.filter { it.score >= effectiveMin.toDouble() }
+        }
         val sorted = if (descending) {
             filtered.sortedByDescending { it.score }
         } else {
@@ -73,7 +88,8 @@ class LandmarksViewModel(application: Application) : AndroidViewModel(applicatio
         LandmarksUiState(
             items = sorted,
             totalActiveCount = landmarks.size,
-            maxScoreInData = maxScore,
+            minScoreInData = dataMin,
+            maxScoreInData = dataMax,
             sortDescending = descending,
             minScore = effectiveMin,
             isRefreshing = refreshing
@@ -94,7 +110,12 @@ class LandmarksViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setMinScore(value: Float) {
-        minScore.value = value.coerceAtLeast(0f)
+        val currentState = uiState.value
+        minScore.value = if (currentState.totalActiveCount > 0 && value <= currentState.minScoreInData) {
+            null
+        } else {
+            value
+        }
     }
 
     fun refresh(silentOffline: Boolean = false) {

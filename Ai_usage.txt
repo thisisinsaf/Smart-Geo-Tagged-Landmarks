@@ -1,17 +1,79 @@
 AI Usage Specification - Smart Geo-Tagged Landmarks (CSE 489 Lab Exam)
 ========================================================================
-Status: In Progress (to be finalized in Step 14).
 
-AI Assistant Used
------------------
-- Antigravity coding assistant used iteratively step-by-step (Steps 1-2 completed so far).
+1. AI TOOLS USED
+----------------
+- Antigravity AI coding assistant (used iteratively step-by-step during project
+  development and debugging, guided by the course specification and the
+  student's Postman/device testing).
 
-How AI Was Used
----------------
-- Step 1: Generated Gradle Kotlin DSL setup, AndroidManifest permissions, local.properties BuildConfig key injection, and single-file ApiConstants.kt.
-- Step 2: Designed sealed ApiResult error handling, defensive JsonElement-based DTOs, Retrofit ApiService, OkHttp key interceptor, and HTTPS UrlUtils.
 
-Verification & Ownership
-------------------------
-- API endpoints verified independently by the student via browser/Postman.
-- Code reviewed and built locally in Android Studio using student's own API key in gitignored local.properties.
+2. HOW AI WAS USED (BY MODULE / STEP)
+-------------------------------------
+- Project & Gradle Configuration:
+  Drafted Gradle Kotlin DSL build scripts (`build.gradle.kts`, `app/build.gradle.kts`),
+  `.gitignore`, `BuildConfig.API_KEY` injection from `local.properties`, and
+  `AndroidManifest.xml` permissions (`usesCleartextTraffic="false"`).
+- Remote Networking Layer (`data/remote/`):
+  Structured `ApiConstants`, Retrofit `ApiService`, OkHttp `key` query
+  interceptor, `safeApiCall` (`ApiResult` sealed hierarchy), and defensive
+  `JsonElement`-based DTO parsing (`RemoteDtos`) to guard against numeric fields
+  arriving as strings or nulls.
+- Local Persistence & Repositories (`data/local/`, `data/repository/`):
+  Designed Room schema (`LandmarkEntity`, `VisitEntity`, `PendingCreateEntity`),
+  transactional `reconcileWithServer` query logic, and single-source-of-truth
+  repository methods.
+- Background Sync (`work/`):
+  Drafted `WorkScheduler`, `VisitSubmitWorker`, `JobPollWorker`, and
+  `PendingCreateUploadWorker` using unique work names, `NetworkType.CONNECTED`
+  constraints, exponential backoff, and re-enqueued polling.
+- UI Screens & Helpers (`ui/`, `util/`):
+  Generated initial layouts/adapters/ViewModels for the 4 tabs (`Map`,
+  `Landmarks`, `Activity`, `Add/View`), `LocationHelper` coroutine wrapper around
+  `FusedLocationProviderClient`, `ImageUtils` EXIF + <2 MB compression,
+  `ColorUtils` dynamic marker tinting, `MapTileSources` fallback probe, and
+  documentation drafts (`README.txt`, `Ai_usage.txt`).
+
+
+3. WHAT THE STUDENT VERIFIED, CONFIGURED, AND FIXED
+---------------------------------------------------
+- Independently tested all 6 backend endpoints (`get_landmarks`, `visit_landmark`,
+  `get_job_status`, `create_landmark` multipart form-data, `delete_landmark`,
+  `restore_landmark`) in Postman and confirmed exact payload formats, string
+  `id` responses, and `uploads/...` image URLs before integration.
+- Provided personal API key locally in gitignored `local.properties` and verified
+  it is excluded from git history and repository tracking.
+- Configured local Android Studio environment (selecting JDK 21 `jbr-21.0.11` to
+  resolve Gradle 8.13 Kotlin DSL compatibility) and managed Git commits/pushes
+  to the private GitHub repository (`Smart-Geo-Tagged-Landmarks`).
+- Tested the app live on Android emulator (`emulator-5554`) and physical device
+  (`75c31e9f`), catching and driving fixes for two real runtime issues:
+  1. Negative score dataset values (`-1034336.3` to `0.0`) initially hidden by a
+     `0f`-clamped filter slider in the Landmarks tab.
+  2. OpenStreetMap `"403 Access blocked"` tiles caused by `osmdroid` sending the
+     blocked `com.example.landmarks` User-Agent and caching warning PNG tiles.
+
+
+4. EXAMPLE PROMPTS USED
+-----------------------
+- Structured step-by-step build prompt specifying the 6 API endpoints,
+  offline-first Room + WorkManager architecture, 4-tab UI, and incremental
+  verification checkpoints (`prompt.txt`).
+- Diagnostic prompts such as investigating why OSM tiles returned `403 Access
+  blocked` while the faculty web map worked and verifying why the server key was
+  not the cause.
+
+
+5. VIVA READINESS & OWNERSHIP
+-----------------------------
+The student reviewed every file before committing incrementally across phases and
+can explain:
+- Why Room is the single source of truth for UI screens and how
+  `reconcileWithServer` preserves soft-deleted items for Restore.
+- The `QUEUED -> SUBMITTED -> DONE/FAILED` WorkManager state machine, why `jobId`
+  is persisted before polling, and why short re-enqueued work prevents blocking.
+- Multipart vs `x-www-form-urlencoded` vs JSON request encoding across the
+  endpoints and how `BuildConfig.API_KEY` stays out of source control.
+- How score normalization (`ColorUtils`) and dynamic slider bounds handle negative
+  and equal scores, and how `osmdroid` User-Agent + tile cache configuration
+  resolves OSM tile usage blocks.

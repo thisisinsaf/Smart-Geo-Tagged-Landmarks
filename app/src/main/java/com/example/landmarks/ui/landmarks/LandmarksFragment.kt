@@ -22,8 +22,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Landmarks list tab displaying cached/refreshed landmarks with Coil images,
@@ -142,19 +142,24 @@ class LandmarksFragment : Fragment() {
             getString(R.string.sort_low_to_high)
         }
 
-        // Compute dynamic slider ceiling from the dataset so score ranges are never hardcoded.
-        // Material Slider requires valueFrom < valueTo and value inside [valueFrom, valueTo].
-        val safeMax = max(1f, ceil(state.maxScoreInData))
-        val clampedValue = state.minScore.coerceIn(0f, safeMax)
+        // Compute dynamic slider bounds from the actual dataset (supports negative and positive scores).
+        // Widen-then-narrow bounds safely because Material Slider requires valueFrom < valueTo
+        // and value inside [valueFrom, valueTo] after every individual property setter.
+        val hasRange = state.totalActiveCount > 0 && state.maxScoreInData > state.minScoreInData
+        val safeFrom = state.minScoreInData
+        val safeTo = if (hasRange) state.maxScoreInData else safeFrom + 1f
+        val clampedValue = state.minScore.coerceIn(safeFrom, safeTo)
 
+        val slider = binding.sliderMinScore
         suppressSliderCallback = true
-        binding.sliderMinScore.isEnabled = state.maxScoreInData > 0f
-        if (binding.sliderMinScore.value > safeMax) {
-            binding.sliderMinScore.value = safeMax
-        }
-        binding.sliderMinScore.valueFrom = 0f
-        binding.sliderMinScore.valueTo = safeMax
-        binding.sliderMinScore.value = clampedValue
+        slider.isEnabled = hasRange
+        val widenFrom = min(slider.valueFrom, safeFrom)
+        val widenTo = max(slider.valueTo, safeTo)
+        slider.valueFrom = widenFrom
+        slider.valueTo = widenTo
+        slider.value = clampedValue
+        slider.valueFrom = safeFrom
+        slider.valueTo = safeTo
         suppressSliderCallback = false
 
         binding.tvMinScoreValue.text = getString(
