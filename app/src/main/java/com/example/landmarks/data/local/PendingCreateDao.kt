@@ -31,6 +31,9 @@ interface PendingCreateDao {
     @Query("UPDATE pending_creates SET status = 'QUEUED', errorMessage = NULL WHERE localId = :localId")
     suspend fun requeueForRetry(localId: Long)
 
+    @Query("UPDATE pending_creates SET status = 'QUEUED' WHERE status = 'UPLOADING'")
+    suspend fun resetInterruptedUploads()
+
     @Query("DELETE FROM pending_creates WHERE localId = :localId")
     suspend fun deleteByLocalId(localId: Long)
 }

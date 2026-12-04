@@ -231,4 +231,9 @@ class AddViewViewModel(application: Application) : AndroidViewModel(application)
             runCatching { File(path).delete() }
         }
     }
+
+    override fun onCleared() {
+        deleteDraftFileIfUnused(_selectedImagePath.value)
+        super.onCleared()
+    }
 }

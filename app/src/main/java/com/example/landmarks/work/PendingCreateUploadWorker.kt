@@ -22,6 +22,9 @@ class PendingCreateUploadWorker(
         val app = applicationContext as LandmarksApp
         val landmarkRepo = app.landmarkRepository
 
+        // Recover any row left in UPLOADING if the OS terminated a previous worker mid-request.
+        landmarkRepo.resetInterruptedPendingCreates()
+
         val queued = landmarkRepo.getQueuedPendingCreates()
         if (queued.isEmpty()) {
             return Result.success()
@@ -39,6 +42,8 @@ class PendingCreateUploadWorker(
                 )
                 continue
             }
+
+            landmarkRepo.updatePendingCreateStatus(item.localId, PendingCreateStatus.UPLOADING)
 
             when (val result = landmarkRepo.createLandmark(
                 title = item.title,
@@ -60,10 +65,12 @@ class PendingCreateUploadWorker(
                 }
                 is ApiResult.Error.NetworkError,
                 is ApiResult.Error.TimeoutError -> {
+                    landmarkRepo.requeuePendingCreate(item.localId)
                     needsRetry = true
                 }
                 is ApiResult.Error.HttpError -> {
                     if (result.httpCode >= 500) {
+                        landmarkRepo.requeuePendingCreate(item.localId)
                         needsRetry = true
                     } else {
                         landmarkRepo.updatePendingCreateStatus(

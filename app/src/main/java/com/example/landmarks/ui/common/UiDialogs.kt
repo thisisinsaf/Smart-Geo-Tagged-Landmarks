@@ -7,16 +7,21 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.View
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import com.example.landmarks.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import java.lang.ref.WeakReference
 
 /**
  * Shared UI feedback helpers enforcing consistent exam UX:
- * - Toast / Snackbar for success & lightweight notices
+ * - Toast / Snackbar for success & lightweight notices (anchored above BottomNavigationView)
  * - Material AlertDialog for errors (403 invalid_or_expired_key, GPS disabled, permission denied)
  */
 object UiDialogs {
+
+    // Guard against stacking multiple 403 dialogs when concurrent startup requests fail together.
+    private var activeInvalidKeyDialog: WeakReference<AlertDialog>? = null
 
     fun showErrorDialog(
         context: Context,
@@ -31,16 +36,20 @@ object UiDialogs {
     }
 
     fun showInvalidApiKeyDialog(context: Context, details: String? = null) {
+        val current = activeInvalidKeyDialog?.get()
+        if (current != null && current.isShowing) return
+
         val body = if (details.isNullOrBlank()) {
             context.getString(R.string.error_invalid_key_message)
         } else {
             "${context.getString(R.string.error_invalid_key_message)}\n\n$details"
         }
-        MaterialAlertDialogBuilder(context)
+        val dialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.error_invalid_key_title)
             .setMessage(body)
             .setPositiveButton(android.R.string.ok, null)
             .show()
+        activeInvalidKeyDialog = WeakReference(dialog)
     }
 
     fun showLocationPermissionDeniedDialog(context: Context) {
@@ -71,8 +80,9 @@ object UiDialogs {
 
     fun showSnackbar(hostView: View, message: String, anchorAbove: View? = null) {
         val snackbar = Snackbar.make(hostView, message, Snackbar.LENGTH_SHORT)
-        if (anchorAbove != null) {
-            snackbar.anchorView = anchorAbove
+        val anchor = anchorAbove ?: hostView.rootView?.findViewById(R.id.bottomNav)
+        if (anchor != null && anchor.visibility == View.VISIBLE) {
+            snackbar.anchorView = anchor
         }
         snackbar.show()
     }

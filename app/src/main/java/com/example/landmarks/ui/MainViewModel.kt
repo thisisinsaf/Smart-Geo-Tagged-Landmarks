@@ -4,6 +4,7 @@ package com.example.landmarks.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.landmarks.BuildConfig
 import com.example.landmarks.LandmarksApp
 import com.example.landmarks.data.remote.ApiResult
 import com.example.landmarks.util.ConnectivityObserver
@@ -53,8 +54,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var wasOffline = !connectivityObserver.isCurrentlyOnline()
 
     init {
-        // Fetch fresh landmarks once when the ViewModel is created (survives rotation).
-        refreshLandmarks(silentOffline = true)
+        // Surface an immediate warning if the project was built without a real API_KEY in local.properties.
+        if (BuildConfig.API_KEY.isBlank() || BuildConfig.API_KEY == "YOUR_API_KEY_HERE") {
+            viewModelScope.launch {
+                _events.emit(
+                    MainUiEvent.InvalidKey(
+                        "API_KEY is missing or still set to the placeholder in local.properties."
+                    )
+                )
+            }
+        } else {
+            // Fetch fresh landmarks once when the ViewModel is created (survives rotation).
+            refreshLandmarks(silentOffline = true)
+        }
 
         // Automatically refresh landmarks and resume pending WorkManager jobs when connectivity returns.
         viewModelScope.launch {

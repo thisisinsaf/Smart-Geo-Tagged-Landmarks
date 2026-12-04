@@ -181,6 +181,10 @@ class LandmarkRepository(
         pendingCreateDao.requeueForRetry(localId)
     }
 
+    suspend fun resetInterruptedPendingCreates() {
+        pendingCreateDao.resetInterruptedUploads()
+    }
+
     suspend fun deletePendingCreate(localId: Long) {
         pendingCreateDao.deleteByLocalId(localId)
     }

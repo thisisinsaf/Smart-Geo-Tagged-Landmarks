@@ -110,6 +110,7 @@ object WorkScheduler {
         if (visitRepo.getSubmittedVisits().isNotEmpty()) {
             enqueueJobPoll(app, delaySeconds = 1L, fromSelfReschedule = false)
         }
+        landmarkRepo.resetInterruptedPendingCreates()
         if (landmarkRepo.hasPendingCreates()) {
             enqueuePendingCreates(app, appendIfRunning = false)
         }
