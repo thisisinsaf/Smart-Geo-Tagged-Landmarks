@@ -25,14 +25,22 @@
     <string name="landmark_image_desc">Landmark photo</string>
     <string name="action_visit">Visit</string>
     <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
     <string name="delete_confirm_title">Delete Landmark?</string>
     <string name="delete_confirm_message">Soft-delete \"%1$s\"? You can restore it anytime from the Add/View tab.</string>
     <string name="landmarks_empty_all">No landmarks found.\nPull down to refresh from the server.</string>
     <string name="landmarks_empty_filtered">No landmarks have a score of %1$s or higher.</string>
     <string name="visit_queued_placeholder">Visit GPS flow for \"%1$s\" will be wired in Step 9.</string>
 
+    <!-- Map tab -->
+    <string name="map_legend_title">Score Scale</string>
+    <string name="legend_low_default">Low</string>
+    <string name="legend_high_default">High</string>
+    <string name="legend_low_value">Low (%1$s)</string>
+    <string name="legend_high_value">High (%1$s)</string>
+    <string name="map_detail_stats_format">Visits: %1$d • Avg dist: %2$s m</string>
+
     <!-- Tab placeholders (replaced in upcoming steps) -->
-    <string name="placeholder_map">Map Tab</string>
     <string name="placeholder_activity">Activity Tab</string>
     <string name="placeholder_add_view">Add/View Tab</string>
 </resources>

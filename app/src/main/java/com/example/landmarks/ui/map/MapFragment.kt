@@ -1,38 +1,226 @@
 // SmartGeoLandmarks/app/src/main/java/com/example/landmarks/ui/map/MapFragment.kt
 package com.example.landmarks.ui.map
 
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import coil.load
 import com.example.landmarks.R
-import com.example.landmarks.databinding.FragmentPlaceholderBinding
+import com.example.landmarks.data.local.LandmarkEntity
+import com.example.landmarks.databinding.FragmentMapBinding
+import com.example.landmarks.ui.common.UiDialogs
+import com.example.landmarks.util.ColorUtils
+import kotlinx.coroutines.launch
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.views.overlay.Marker
+import java.util.Locale
 
 /**
- * Step 5 placeholder for the Map tab (replaced with osmdroid map in Step 7).
+ * Map tab displaying active landmarks on OpenStreetMap (osmdroid), centered on Bangladesh,
+ * with dynamically score-colored markers, a score color legend, and a tap-to-inspect detail card.
  */
 class MapFragment : Fragment() {
 
-    private var _binding: FragmentPlaceholderBinding? = null
+    private var _binding: FragmentMapBinding? = null
     private val binding get() = _binding!!
+
+    private val viewModel: MapViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentPlaceholderBinding.inflate(inflater, container, false)
+        _binding = FragmentMapBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.tvPlaceholder.text = getString(R.string.placeholder_map)
+
+        setupMap()
+        setupDetailCard()
+        observeViewModel()
+    }
+
+    private fun setupMap() {
+        binding.mapView.apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            setMultiTouchControls(true)
+            minZoomLevel = 3.0
+            maxZoomLevel = 19.0
+            controller.setZoom(viewModel.savedZoom)
+            controller.setCenter(GeoPoint(viewModel.savedCenterLat, viewModel.savedCenterLon))
+        }
+    }
+
+    private fun setupDetailCard() {
+        binding.btnCloseDetail.setOnClickListener {
+            viewModel.selectLandmark(null)
+        }
+    }
+
+    private fun observeViewModel() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state ->
+                    renderLegend(state)
+                    renderMarkers(state)
+                    renderSelectedCard(state.selectedLandmark)
+                }
+            }
+        }
+    }
+
+    private fun renderLegend(state: MapUiState) {
+        if (state.landmarks.isEmpty()) {
+            binding.tvLegendLow.text = getString(R.string.legend_low_default)
+            binding.tvLegendHigh.text = getString(R.string.legend_high_default)
+        } else {
+            binding.tvLegendLow.text = getString(
+                R.string.legend_low_value,
+                String.format(Locale.US, "%.1f", state.minScore)
+            )
+            binding.tvLegendHigh.text = getString(
+                R.string.legend_high_value,
+                String.format(Locale.US, "%.1f", state.maxScore)
+            )
+        }
+    }
+
+    private fun renderMarkers(state: MapUiState) {
+        val map = binding.mapView
+        map.overlays.clear()
+
+        // Tapping empty map space dismisses the detail card.
+        val tapDismissOverlay = MapEventsOverlay(object : MapEventsReceiver {
+            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                viewModel.selectLandmark(null)
+                return false
+            }
+
+            override fun longPressHelper(p: GeoPoint?): Boolean = false
+        })
+        map.overlays.add(tapDismissOverlay)
+
+        for (landmark in state.landmarks) {
+            if (landmark.lat !in -90.0..90.0 || landmark.lon !in -180.0..180.0) continue
+
+            val markerColor = ColorUtils.scoreToColor(
+                score = landmark.score,
+                minScore = state.minScore,
+                maxScore = state.maxScore
+            )
+            val marker = Marker(map).apply {
+                position = GeoPoint(landmark.lat, landmark.lon)
+                title = landmark.title
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                icon = createTintedMarkerDrawable(markerColor)
+                // Handle clicks via our detail card instead of osmdroid's default text bubble.
+                setOnMarkerClickListener { clickedMarker, _ ->
+                    viewModel.selectLandmark(landmark.id)
+                    map.controller.animateTo(clickedMarker.position)
+                    true
+                }
+            }
+            map.overlays.add(marker)
+        }
+
+        map.invalidate()
+    }
+
+    private fun renderSelectedCard(landmark: LandmarkEntity?) {
+        if (landmark == null) {
+            binding.cardDetail.visibility = View.GONE
+            return
+        }
+
+        binding.cardDetail.visibility = View.VISIBLE
+        binding.tvDetailTitle.text = landmark.title
+        binding.tvDetailScore.text = getString(
+            R.string.landmark_score_format,
+            String.format(Locale.US, "%.2f", landmark.score)
+        )
+        binding.tvDetailStats.text = getString(
+            R.string.map_detail_stats_format,
+            landmark.visitCount,
+            String.format(Locale.US, "%.1f", landmark.avgDistance)
+        )
+
+        binding.ivDetailImage.load(landmark.imageUrl) {
+            crossfade(true)
+            placeholder(R.drawable.ic_landmark_placeholder)
+            error(R.drawable.ic_landmark_error)
+            fallback(R.drawable.ic_landmark_placeholder)
+        }
+
+        binding.btnDetailVisit.setOnClickListener {
+            // GPS + WorkManager visit queue wiring will replace this notice in Step 9.
+            UiDialogs.showSnackbar(
+                binding.root,
+                getString(R.string.visit_queued_placeholder, landmark.title)
+            )
+        }
+    }
+
+    private fun createTintedMarkerDrawable(color: Int): Drawable? {
+        val base = ContextCompat.getDrawable(requireContext(), R.drawable.ic_map_marker) ?: return null
+        // Mutate so tinting one marker never mutates shared Drawable state for other markers.
+        val wrapped = DrawableCompat.wrap(base.mutate())
+        DrawableCompat.setTint(wrapped, color)
+        return wrapped
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!isHidden) {
+            binding.mapView.onResume()
+        }
+    }
+
+    override fun onPause() {
+        saveMapViewport()
+        binding.mapView.onPause()
+        super.onPause()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (_binding == null) return
+        if (hidden) {
+            saveMapViewport()
+            binding.mapView.onPause()
+        } else {
+            binding.mapView.onResume()
+        }
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
+        saveMapViewport()
+        binding.mapView.onDetach()
         _binding = null
+        super.onDestroyView()
+    }
+
+    private fun saveMapViewport() {
+        val bindingRef = _binding ?: return
+        val center = bindingRef.mapView.mapCenter
+        viewModel.updateViewport(
+            lat = center.latitude,
+            lon = center.longitude,
+            zoom = bindingRef.mapView.zoomLevelDouble
+        )
     }
 }
