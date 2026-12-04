@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -17,8 +18,10 @@ import coil.load
 import com.example.landmarks.R
 import com.example.landmarks.data.local.LandmarkEntity
 import com.example.landmarks.databinding.FragmentMapBinding
-import com.example.landmarks.ui.common.UiDialogs
+import com.example.landmarks.ui.common.VisitActionViewModel
+import com.example.landmarks.ui.common.VisitFlowCoordinator
 import com.example.landmarks.util.ColorUtils
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -29,7 +32,8 @@ import java.util.Locale
 
 /**
  * Map tab displaying active landmarks on OpenStreetMap (osmdroid), centered on Bangladesh,
- * with dynamically score-colored markers, a score color legend, and a tap-to-inspect detail card.
+ * with dynamically score-colored markers, a score color legend, and a tap-to-inspect detail card
+ * wired to the GPS Visit workflow.
  */
 class MapFragment : Fragment() {
 
@@ -37,6 +41,13 @@ class MapFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: MapViewModel by viewModels()
+    private val visitViewModel: VisitActionViewModel by activityViewModels()
+    private lateinit var visitCoordinator: VisitFlowCoordinator
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        visitCoordinator = VisitFlowCoordinator(this, visitViewModel)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -52,7 +63,7 @@ class MapFragment : Fragment() {
 
         setupMap()
         setupDetailCard()
-        observeViewModel()
+        observeViewModels()
     }
 
     private fun setupMap() {
@@ -72,13 +83,32 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun observeViewModel() {
+    private fun observeViewModels() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    renderLegend(state)
-                    renderMarkers(state)
-                    renderSelectedCard(state.selectedLandmark)
+                launch {
+                    viewModel.uiState.collect { state ->
+                        renderLegend(state)
+                        renderMarkers(state)
+                        renderSelectedCard(
+                            landmark = state.selectedLandmark,
+                            pendingIds = visitViewModel.pendingVisitLandmarkIds.value,
+                            locatingId = visitViewModel.locatingLandmarkId.value
+                        )
+                    }
+                }
+                launch {
+                    combine(
+                        visitViewModel.pendingVisitLandmarkIds,
+                        visitViewModel.locatingLandmarkId
+                    ) { pendingIds, locatingId -> pendingIds to locatingId }
+                        .collect { (pendingIds, locatingId) ->
+                            renderSelectedCard(
+                                landmark = viewModel.uiState.value.selectedLandmark,
+                                pendingIds = pendingIds,
+                                locatingId = locatingId
+                            )
+                        }
                 }
             }
         }
@@ -141,7 +171,11 @@ class MapFragment : Fragment() {
         map.invalidate()
     }
 
-    private fun renderSelectedCard(landmark: LandmarkEntity?) {
+    private fun renderSelectedCard(
+        landmark: LandmarkEntity?,
+        pendingIds: Set<Int>,
+        locatingId: Int?
+    ) {
         if (landmark == null) {
             binding.cardDetail.visibility = View.GONE
             return
@@ -166,12 +200,17 @@ class MapFragment : Fragment() {
             fallback(R.drawable.ic_landmark_placeholder)
         }
 
+        val isLocating = locatingId == landmark.id
+        val isPending = landmark.id in pendingIds
+        binding.btnDetailVisit.isEnabled = !isLocating && !isPending && locatingId == null
+        binding.btnDetailVisit.text = when {
+            isLocating -> getString(R.string.visit_btn_locating)
+            isPending -> getString(R.string.visit_btn_pending)
+            else -> getString(R.string.action_visit)
+        }
+
         binding.btnDetailVisit.setOnClickListener {
-            // GPS + WorkManager visit queue wiring will replace this notice in Step 9.
-            UiDialogs.showSnackbar(
-                binding.root,
-                getString(R.string.visit_queued_placeholder, landmark.title)
-            )
+            visitCoordinator.startVisit(landmark)
         }
     }
 

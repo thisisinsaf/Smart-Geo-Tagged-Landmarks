@@ -14,12 +14,22 @@ import java.util.Locale
 
 /**
  * RecyclerView [ListAdapter] using [DiffUtil] to render landmark cards efficiently
- * when Room data updates or sort/filter criteria change.
+ * and reflect live GPS/pending visit states per landmark.
  */
 class LandmarkAdapter(
     private val onVisitClick: (LandmarkEntity) -> Unit,
     private val onDeleteClick: (LandmarkEntity) -> Unit
 ) : ListAdapter<LandmarkEntity, LandmarkAdapter.LandmarkViewHolder>(DIFF_CALLBACK) {
+
+    private var pendingVisitIds: Set<Int> = emptySet()
+    private var locatingLandmarkId: Int? = null
+
+    fun updateVisitStates(pendingIds: Set<Int>, locatingId: Int?) {
+        if (this.pendingVisitIds == pendingIds && this.locatingLandmarkId == locatingId) return
+        this.pendingVisitIds = pendingIds
+        this.locatingLandmarkId = locatingId
+        notifyItemRangeChanged(0, itemCount)
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LandmarkViewHolder {
         val binding = ItemLandmarkBinding.inflate(
@@ -55,6 +65,15 @@ class LandmarkAdapter(
                 placeholder(R.drawable.ic_landmark_placeholder)
                 error(R.drawable.ic_landmark_error)
                 fallback(R.drawable.ic_landmark_placeholder)
+            }
+
+            val isLocating = locatingLandmarkId == item.id
+            val isPending = item.id in pendingVisitIds
+            binding.btnVisit.isEnabled = !isLocating && !isPending && locatingLandmarkId == null
+            binding.btnVisit.text = when {
+                isLocating -> ctx.getString(R.string.visit_btn_locating)
+                isPending -> ctx.getString(R.string.visit_btn_pending)
+                else -> ctx.getString(R.string.action_visit)
             }
 
             binding.btnVisit.setOnClickListener { onVisitClick(item) }

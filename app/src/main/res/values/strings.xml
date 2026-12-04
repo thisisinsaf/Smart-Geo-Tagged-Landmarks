@@ -15,6 +15,15 @@
     <string name="error_invalid_key_title">Invalid or Expired API Key</string>
     <string name="error_invalid_key_message">The server rejected your API key (HTTP 403). Please update API_KEY in local.properties and rebuild the app.</string>
 
+    <!-- Location & permissions -->
+    <string name="location_permission_title">Location Permission Required</string>
+    <string name="location_permission_denied_message">Location access is needed to measure your distance when visiting a landmark or to prefill coordinates. Please allow Location in App Settings.</string>
+    <string name="gps_disabled_title">GPS / Location Turned Off</string>
+    <string name="gps_disabled_message">Device Location services are turned off. Enable GPS in Settings and try again.</string>
+    <string name="location_unavailable_title">Location Unavailable</string>
+    <string name="action_open_settings">App Settings</string>
+    <string name="action_location_settings">Location Settings</string>
+
     <!-- Landmarks list tab -->
     <string name="filter_min_score_default">Min score: 0.0</string>
     <string name="filter_min_score_label">Min score: %1$s (max %2$s)</string>
@@ -30,7 +39,13 @@
     <string name="delete_confirm_message">Soft-delete \"%1$s\"? You can restore it anytime from the Add/View tab.</string>
     <string name="landmarks_empty_all">No landmarks found.\nPull down to refresh from the server.</string>
     <string name="landmarks_empty_filtered">No landmarks have a score of %1$s or higher.</string>
-    <string name="visit_queued_placeholder">Visit GPS flow for \"%1$s\" will be wired in Step 9.</string>
+
+    <!-- Visit workflow -->
+    <string name="visit_btn_locating">GPS…</string>
+    <string name="visit_btn_pending">Pending…</string>
+    <string name="visit_queued_snackbar">Visit queued for \"%1$s\" — processing…</string>
+    <string name="visit_completed_snackbar">Visited \"%1$s\": %2$s m</string>
+    <string name="visit_failed_title">Visit Failed (%1$s)</string>
 
     <!-- Map tab -->
     <string name="map_legend_title">Score Scale</string>

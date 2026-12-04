@@ -14,18 +14,22 @@ import com.example.landmarks.databinding.ActivityMainBinding
 import com.example.landmarks.ui.activity.ActivityFragment
 import com.example.landmarks.ui.addview.AddViewFragment
 import com.example.landmarks.ui.common.UiDialogs
+import com.example.landmarks.ui.common.VisitActionViewModel
+import com.example.landmarks.ui.common.VisitUiEvent
 import com.example.landmarks.ui.landmarks.LandmarksFragment
 import com.example.landmarks.ui.map.MapFragment
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * Single-Activity host managing the 4-tab BottomNavigationView, offline connectivity banner,
- * pending-visit badge, and activity-level API key error dialogs.
+ * pending-visit badge, and activity-level API/Visit dialogs and Snackbars.
  */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
+    private val visitViewModel: VisitActionViewModel by viewModels()
 
     private var currentTabId: Int = R.id.nav_map
 
@@ -40,7 +44,7 @@ class MainActivity : AppCompatActivity() {
 
         setupBottomNavigation()
         switchToTab(currentTabId)
-        observeViewModel()
+        observeViewModels()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -88,7 +92,7 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.title = titleForMenuId(menuItemId)
     }
 
-    private fun observeViewModel() {
+    private fun observeViewModels() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -118,6 +122,44 @@ class MainActivity : AppCompatActivity() {
                                 UiDialogs.showErrorDialog(
                                     this@MainActivity,
                                     event.title,
+                                    event.message
+                                )
+                            }
+                        }
+                    }
+                }
+                launch {
+                    visitViewModel.events.collect { event ->
+                        when (event) {
+                            is VisitUiEvent.Queued -> {
+                                UiDialogs.showSnackbar(
+                                    binding.fragmentContainer,
+                                    getString(R.string.visit_queued_snackbar, event.landmarkTitle),
+                                    anchorAbove = binding.bottomNav
+                                )
+                            }
+                            is VisitUiEvent.Completed -> {
+                                val dist = String.format(Locale.US, "%.2f", event.distanceMeters)
+                                UiDialogs.showSnackbar(
+                                    binding.fragmentContainer,
+                                    getString(R.string.visit_completed_snackbar, event.landmarkTitle, dist),
+                                    anchorAbove = binding.bottomNav
+                                )
+                            }
+                            is VisitUiEvent.Failed -> {
+                                UiDialogs.showErrorDialog(
+                                    this@MainActivity,
+                                    getString(R.string.visit_failed_title, event.landmarkTitle),
+                                    event.reason
+                                )
+                            }
+                            is VisitUiEvent.GpsDisabled -> {
+                                UiDialogs.showGpsDisabledDialog(this@MainActivity)
+                            }
+                            is VisitUiEvent.LocationUnavailable -> {
+                                UiDialogs.showErrorDialog(
+                                    this@MainActivity,
+                                    getString(R.string.location_unavailable_title),
                                     event.message
                                 )
                             }

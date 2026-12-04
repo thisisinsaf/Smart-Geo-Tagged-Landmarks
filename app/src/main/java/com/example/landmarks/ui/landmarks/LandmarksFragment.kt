@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -15,7 +16,10 @@ import com.example.landmarks.R
 import com.example.landmarks.data.local.LandmarkEntity
 import com.example.landmarks.databinding.FragmentLandmarksBinding
 import com.example.landmarks.ui.common.UiDialogs
+import com.example.landmarks.ui.common.VisitActionViewModel
+import com.example.landmarks.ui.common.VisitFlowCoordinator
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.ceil
@@ -23,7 +27,7 @@ import kotlin.math.max
 
 /**
  * Landmarks list tab displaying cached/refreshed landmarks with Coil images,
- * dynamic score sorting, dynamic min-score filtering, pull-to-refresh, Visit, and Delete actions.
+ * dynamic score sorting, dynamic min-score filtering, pull-to-refresh, GPS Visit, and Delete actions.
  */
 class LandmarksFragment : Fragment() {
 
@@ -31,10 +35,17 @@ class LandmarksFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: LandmarksViewModel by viewModels()
+    private val visitViewModel: VisitActionViewModel by activityViewModels()
+    private lateinit var visitCoordinator: VisitFlowCoordinator
     private lateinit var adapter: LandmarkAdapter
 
     // Guard against feedback loop when updating Slider bounds programmatically.
     private var suppressSliderCallback = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        visitCoordinator = VisitFlowCoordinator(this, visitViewModel)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -50,17 +61,13 @@ class LandmarksFragment : Fragment() {
 
         setupRecyclerView()
         setupControls()
-        observeViewModel()
+        observeViewModels()
     }
 
     private fun setupRecyclerView() {
         adapter = LandmarkAdapter(
             onVisitClick = { landmark ->
-                // GPS + WorkManager visit queue wiring will replace this notice in Step 9.
-                UiDialogs.showSnackbar(
-                    binding.root,
-                    getString(R.string.visit_queued_placeholder, landmark.title)
-                )
+                visitCoordinator.startVisit(landmark)
             },
             onDeleteClick = { landmark ->
                 confirmDelete(landmark)
@@ -86,13 +93,22 @@ class LandmarksFragment : Fragment() {
         }
     }
 
-    private fun observeViewModel() {
+    private fun observeViewModels() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.uiState.collect { state ->
                         renderState(state)
                     }
+                }
+                launch {
+                    combine(
+                        visitViewModel.pendingVisitLandmarkIds,
+                        visitViewModel.locatingLandmarkId
+                    ) { pendingIds, locatingId -> pendingIds to locatingId }
+                        .collect { (pendingIds, locatingId) ->
+                            adapter.updateVisitStates(pendingIds, locatingId)
+                        }
                 }
                 launch {
                     viewModel.events.collect { event ->
