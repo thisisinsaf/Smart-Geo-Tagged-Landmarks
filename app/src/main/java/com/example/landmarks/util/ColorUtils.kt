@@ -1,7 +1,6 @@
 // SmartGeoLandmarks/app/src/main/java/com/example/landmarks/util/ColorUtils.kt
 package com.example.landmarks.util
 
-import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils as AndroidColorUtils
 
@@ -11,9 +10,11 @@ import androidx.core.graphics.ColorUtils as AndroidColorUtils
  */
 object ColorUtils {
 
-    private val COLOR_LOW = Color.rgb(211, 47, 47)     // Red (low score)
-    private val COLOR_MID = Color.rgb(251, 192, 45)    // Yellow/Amber (mid score)
-    private val COLOR_HIGH = Color.rgb(56, 142, 60)    // Green (high score)
+    // Compile-time ARGB constants avoid calling android.graphics.Color.rgb in <clinit>
+    // so normalizeScore can be unit-tested on a plain JVM without Robolectric.
+    private const val COLOR_LOW = 0xFFD32F2F.toInt()   // Red (low score)
+    private const val COLOR_MID = 0xFFFBC02D.toInt()   // Yellow/Amber (mid score)
+    private const val COLOR_HIGH = 0xFF388E3C.toInt()  // Green (high score)
 
     /**
      * Normalizes [score] into [0f, 1f] using [minScore] and [maxScore].
