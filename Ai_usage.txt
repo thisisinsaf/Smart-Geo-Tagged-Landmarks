@@ -2,8 +2,8 @@
            AI USAGE DECLARATION
 ============================================================
 
-Name: Insaf (fill in full name before submission)
-Student ID: ________________________
+Name: Insaf Ali Mia
+Student ID: 23241046
 Assignment: CSE 489 Lab Exam v5 - Smart Geo-Tagged Landmarks
 Date: 4 December 2026
 
@@ -78,9 +78,7 @@ I declare that:
 - I can explain and modify my work if asked
 - I take full responsibility for my submission
 
-Signature: _______________________
+Signature: Insaf Ali Mia
 Date: 4 December 2026
 
-============================================================
-Saved as: Ai_usage.txt (project root per CSE 489 submission structure)
-============================================================
+
